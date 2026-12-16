@@ -568,7 +568,7 @@ function readInput() {
     if (g.drift) inp.drift = true;
     if (g.lb && player?.def.id !== 'roadster') inp.drift = true;
   }
-  if (t.steering) { inp.steer = t.steer; inp.analog = true; }
+  if (t.steering) { inp.steer = t.steer; inp.analog = false; }
   if (t.throttle) inp.throttle = t.throttle;
   if (t.brake) inp.brake = t.brake;
   if (t.drift && player?.def.id !== 'roadster') inp.drift = true;
@@ -744,6 +744,7 @@ function frame() {
   let dt = Math.min(clock.getDelta(), DT_MAX);
   pad.poll(dt);
   touchControls?.setVisible(!paused && (state === 'countdown' || state === 'race'));
+  touchControls?.setHud?.({ turboCharges: player?.turboCharges ?? 0, roadster: player?.def.id === 'roadster' });
   weatherElapsed += dt;
   boostFlash = Math.max(0, boostFlash - dt * 3.8);
   padFovKick = Math.max(0, padFovKick - dt);
