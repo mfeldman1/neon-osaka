@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Neon Osaka" />
+<meta name="theme-color" content="#080a14" />
+<title>NEON OSAKA — 電脳グランプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Orbitron:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body class="title-screen">
+<canvas id="game"></canvas>
+<canvas id="speedlines"></canvas>
+<div id="city-still" aria-hidden="true"><img id="city-still-a" alt=""><img id="city-still-b" alt=""></div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-streak loader-streak-one" aria-hidden="true"></div>
+  <div class="loader-streak loader-streak-two" aria-hidden="true"></div>
+  <div class="loader-streak loader-streak-three" aria-hidden="true"></div>
+  <div class="loader-content">
+    <div class="loader-kicker">NEON GRAND PRIX <span>·</span> CITY CIRCUIT</div>
+    <div id="loader-kanji" class="loader-kanji jp">大阪</div>
+    <div class="loader-wordmark"><span>NEON</span><strong id="loader-city">OSAKA</strong></div>
+    <div class="loader-progress">
+      <div class="loader-progress-label"><span id="loader-stage">Loading engine</span><span id="loader-percent">5%</span></div>
+      <div class="loader-progress-track" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+        <span id="loader-progress-fill"></span>
+      </div>
+    </div>
+    <div id="loader-tip" class="loader-tip"></div>
+  </div>
+  <div class="loader-skyline" aria-hidden="true"></div>
+  <div class="loader-brand">NEON OSAKA</div>
+</div>
+<script src="js/loader.js"></script>
+
+<div id="perf" class="hidden"></div>
+<div id="hud" class="hidden">
+  <div id="hud-top-left">
+    <div class="hud-label">POSITION <span class="jp">順位</span></div>
+    <div id="pos"><span id="pos-num">1</span><span id="pos-suf">st</span><span id="pos-tot">/6</span></div>
+    <div class="hud-label">LAP <span class="jp">周回</span></div>
+    <div id="lap">1<span>/3</span></div>
+  </div>
+  <div id="hud-top-right">
+    <div class="hud-label">TIME <span class="jp">タイム</span></div>
+    <div id="time">0:00.000</div>
+    <div class="hud-label small">BEST LAP</div>
+    <div id="best">--:--.---</div>
+    <div id="laps-list"></div>
+  </div>
+  <div id="hud-city-name"><span id="hud-city-label"></span><span id="hud-city-kanji" class="jp"></span></div>
+  <canvas id="minimap" width="440" height="440"></canvas>
+  <div id="speedo">
+    <svg viewBox="0 0 300 300">
+      <defs>
+        <linearGradient id="spdgrad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#00f0ff"/><stop offset="0.6" stop-color="#ff2bd6"/><stop offset="1" stop-color="#ffe14a"/>
+        </linearGradient>
+      </defs>
+      <path id="spd-bg" d="M 50 240 A 120 120 0 1 1 250 240" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="18" stroke-linecap="round"/>
+      <path id="spd-arc" d="M 50 240 A 120 120 0 1 1 250 240" fill="none" stroke="url(#spdgrad)" stroke-width="18" stroke-linecap="round"/>
+    </svg>
+    <div id="spd-num">0</div>
+    <div id="spd-unit">km/h <span class="jp">速度</span></div>
+    <div id="gear">N</div>
+  </div>
+  <div id="turbo-wrap" role="img" aria-label="Turbo charges: 0; meter 40%">
+    <div id="turbo-head">
+      <span id="turbo-resource"><span id="turbo-label" class="hud-label small">TURBO</span></span>
+      <span id="turbo-count">×0</span>
+      <span id="turbo-hint"><kbd>SHIFT</kbd></span>
+    </div>
+    <div id="turbo-meter"><span id="turbo-meter-fill"></span></div>
+  </div>
+  <div id="drift-tag" class="hidden">DRIFT <span class="jp">ドリフト</span></div>
+  <div id="msg"></div>
+</div>
+
+<div id="countdown" class="hidden"></div>
+
+<div id="title" class="screen hidden">
+  <div id="title-kanji" class="title-kanji">大阪</div>
+  <h1>NEON<span id="city-wordmark">OSAKA</span></h1>
+  <div id="city-subtitle" class="subtitle">NANIWA NIGHT CIRCUIT · 難波ナイトラン</div>
+  <div id="city-picker" class="city-picker" aria-label="Choose city"></div>
+  <div class="cars">
+  </div>
+  <div id="mode-picker">
+    <div id="mode-options" role="group" aria-label="Driving mode">
+      <button class="mode-option" type="button" data-mode="easy">EASY</button>
+      <button class="mode-option" type="button" data-mode="advanced">ADVANCED</button>
+    </div>
+    <div id="mode-description" aria-live="polite"></div>
+  </div>
+  <button id="start-btn">START RACE <span class="jp">スタート</span></button>
+  <button id="credits-btn" type="button">CREDITS <span class="jp">クレジット</span></button>
+  <div class="controls">
+    <div><kbd>↑</kbd><kbd>↓</kbd> Choose city</div>
+    <div><kbd>W</kbd><kbd>↑</kbd> Accelerate</div>
+    <div><kbd>S</kbd><kbd>↓</kbd> Brake / Reverse</div>
+    <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd> Steer</div>
+    <div><kbd>Space</kbd> Drift (release for mini-turbo)</div>
+    <div><kbd>Shift</kbd>/<kbd>N</kbd> Fire stored turbo · <kbd>E</kbd> Roadster thrust / <kbd>E</kbd>+<kbd>S</kbd> launch</div>
+    <div><kbd>C</kbd> Cycle chase / far / cockpit camera &nbsp; <kbd>R</kbd> Reset &nbsp; <kbd>M</kbd> Mute &nbsp; <kbd>Esc</kbd>/<kbd>P</kbd> Pause &nbsp; <kbd>F</kbd> FPS</div>
+  </div>
+  <div class="controls controls-pad">
+    <div><kbd>LB/L1</kbd><kbd>RB/R1</kbd> Car (title) · <kbd>D-pad ↑/↓</kbd> City · <kbd>Y/△</kbd> Mode / Camera</div>
+    <div><kbd>A/✕ / Start</kbd> Race · <kbd>RT/R2</kbd> Accelerate · <kbd>LT/L2</kbd> Brake</div>
+    <div><kbd>LS</kbd> Steer · <kbd>A/✕</kbd> Drift · <kbd>LB/L1</kbd> Drift / Roadster thrust · <kbd>RB/R1 / X/□ / B/○</kbd> Stored turbo</div>
+    <div><kbd>View/Share</kbd> Reset · <kbd>Menu/Options</kbd> Pause · Roadster: <kbd>RS click</kbd> Thrust</div>
+    <div><kbd>RS</kbd> Air roll / pitch</div>
+  </div>
+</div>
+
+<dialog id="credits-dialog" aria-labelledby="credits-title">
+  <div class="credits-heading"><h2 id="credits-title">VEHICLE MODEL CREDITS</h2><button id="credits-close" type="button" aria-label="Close credits">×</button></div>
+  <ul>
+    <li><a href="https://sketchfab.com/3d-models/1989-lamborghini-countach-25th-anniversary-75acd9a580574e128c0886d2bc5a2b21" target="_blank" rel="noopener noreferrer">1989 Lamborghini Countach 25th Anniversary</a> by Ddiaz Design, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/porsche-911-turbo-s-takeover-fe573c66c5c64a1c82cfbd0162ccc7d5" target="_blank" rel="noopener noreferrer">Porsche 911 Turbo S | TAKEOVER</a> by takeover, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/2017-mclaren-720s-738727995dd7489086975659fe852637" target="_blank" rel="noopener noreferrer">2017 McLaren 720S</a> by Ddiaz Design, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/tesla-model-s-plaid-2021-with-interior-4092546f8f60417bb401fe5a8a39032b" target="_blank" rel="noopener noreferrer">tesla model S plaid 2021 with interior</a> by LDawesome, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/ducati-panigale-v4-47f87e3d70f644289e34cbff91255d0c" target="_blank" rel="noopener noreferrer">Ducati Panigale V4</a> by ROY, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/2008-bmw-s1000rr-bb6af20f81d1473ea9f064a6e41d352c" target="_blank" rel="noopener noreferrer">2008 BMW S1000RR</a> by dragos12_, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/tesla-semi-39ffc7c746184e0c9ebd5bbcd0b405dd" target="_blank" rel="noopener noreferrer">Tesla Semi</a> by Oleksii Rozumnyi, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+    <li><a href="https://sketchfab.com/3d-models/tesla-roadster-2020-wwwvecarzcom-fac3d813620f4c4a95da1933c2592069" target="_blank" rel="noopener noreferrer">Tesla Roadster 2020 | www.vecarz.com</a> by vecarz, licensed CC BY 4.0 — modified (resized, simplified, recoloured)</li>
+  </ul>
+</dialog>
+
+<div id="results" class="screen hidden">
+  <div class="title-kanji small">ゴール</div>
+  <h2 id="res-title">FINISH</h2>
+  <div id="res-body"></div>
+  <div id="results-actions">
+    <button id="again-btn">RACE AGAIN <span class="jp">もう一度</span></button>
+    <button id="results-menu-btn">MAIN MENU <span class="jp">メインメニュー</span></button>
+  </div>
+</div>
+
+<div id="paused" class="screen hidden">
+  <h2>PAUSED <span class="jp">一時停止</span></h2>
+  <div id="pause-actions">
+    <button id="resume-btn">RESUME <span class="jp">再開</span></button>
+    <button id="restart-btn">RESTART RACE <span class="jp">レースを再開</span></button>
+    <button id="pause-menu-btn">MAIN MENU <span class="jp">メインメニュー</span></button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
