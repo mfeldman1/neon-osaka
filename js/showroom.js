@@ -96,12 +96,14 @@ function vehicle(def, asset = null) {
 }
 
 function studio(host, defs, cards) {
-  const phoneQuality = new URLSearchParams(location.search).get('platform') === 'ios';
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+  const phoneQuality = new URLSearchParams(location.search).get('platform') === 'ios'
+    || /iPhone|iPod|Android.*Mobile|Mobile/i.test(navigator.userAgent || '')
+    || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 500);
+  const renderer = new THREE.WebGLRenderer({ antialias: !phoneQuality, preserveDrawingBuffer: !phoneQuality, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, phoneQuality ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMappingExposure=1.05;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !phoneQuality; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement; canvas.className = 'showroom-canvas'; host.prepend(canvas);
   const thumbnailTarget = new THREE.WebGLRenderTarget(560, 280);
   thumbnailTarget.texture.colorSpace = THREE.SRGBColorSpace;
@@ -198,7 +200,7 @@ function studio(host, defs, cards) {
     window.__loader?.show(new URLSearchParams(location.search).get('city')||'osaka');
     window.__loader?.set(.55,`Loading ${def.name}`);
     let asset=null;
-    try { asset=await loadShowroomModel(def.id); } catch(e) { }
+    try { asset = phoneQuality ? await loadRaceModel(def.id) : await loadShowroomModel(def.id); } catch(e) { }
     if(dead||token!==swapToken){if(token===swapToken)window.__loader?.finish();return;}
     car=vehicle(def,asset); pivot.add(car); pivot.rotation.y=0;
     for(const child of [...contacts.children]){child.geometry.dispose();contacts.remove(child);}

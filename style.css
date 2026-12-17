@@ -307,6 +307,28 @@ body.touch-ui #minimap{top:max(8px,env(safe-area-inset-top));right:max(10px,env(
   body.touch-ui #credits-dialog ul{gap:5px;margin-top:10px;font-size:9px}
 }
 @media(max-width:520px) and (orientation:portrait){
+  body.touch-ui #title{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom))}
+  body.touch-ui #title .title-kanji{display:none}
+  body.touch-ui #title h1{font-size:28px;margin:0}
+  body.touch-ui #title .subtitle{font-size:10px;margin:4px 0 10px;letter-spacing:.12em}
+  body.touch-ui #title .city-picker{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px;margin:0 0 10px}
+  body.touch-ui #title button.city-card{min-height:34px;padding:4px 3px}
+  body.touch-ui #title .city-card b{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.touch-ui #title .city-card small{display:none}
+  body.touch-ui #title .showroom{grid-template-columns:1fr;height:auto;width:100%;margin-bottom:10px}
+  body.touch-ui #title .showroom-stage{height:150px}
+  body.touch-ui #title .showroom-info{padding:10px 12px}
+  body.touch-ui #title .showroom-info h2{font-size:16px;margin:0 0 4px}
+  body.touch-ui #title .showroom-info p,body.touch-ui #title .showroom-stat{display:none}
+  body.touch-ui #title .showroom-specs{gap:10px;margin-bottom:0}
+  body.touch-ui #title .showroom-specs strong{font-size:14px}
+  body.touch-ui #title .cars{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px;margin:0 0 10px}
+  body.touch-ui #title .car-pick{padding:4px 3px}
+  body.touch-ui #title .car-pick img{height:30px}
+  body.touch-ui #title .car-pick b{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.touch-ui #title .car-pick small{display:none}
+  body.touch-ui #title #mode-picker{margin:0 0 8px}
+  body.touch-ui #title #start-btn{width:100%;max-width:300px;padding:12px 24px;font-size:16px}
   body.touch-ui #hud-top-left{transform:scale(.72);transform-origin:top left}
   body.touch-ui #hud-top-right{display:none}
   body.touch-ui #minimap{width:84px;height:84px}

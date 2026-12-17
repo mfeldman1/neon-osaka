@@ -40,7 +40,9 @@ const requestedCam = Number(params.get('cam'));
 const requestedCamMode = params.has('cam') && Number.isFinite(requestedCam) ? ((Math.trunc(requestedCam) % 3) + 3) % 3 : 1;
 const DT_MAX = +params.get("dtmax") || 1 / 20;
 const nativeApp = location.protocol === 'neonosaka:';
-const iosPlatform = params.get('platform') === 'ios';
+const iosPlatform = params.get('platform') === 'ios'
+  || /iPhone|iPod|Android.*Mobile|Mobile/i.test(navigator.userAgent || '')
+  || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 500);
 const cityId = currentCityId();
 const theme = getTheme(cityId);
 const cityDisplayName = theme.label || theme.name || theme.title || cityId.toUpperCase();
@@ -107,7 +109,7 @@ scene.add(new THREE.HemisphereLight(theme.light.hemiSky, theme.light.hemiGround,
 const moon = new THREE.DirectionalLight(theme.light.moonColor, theme.light.moonI); moon.position.set(300, 400, -800); scene.add(moon);
 
 // ---------- post-processing ----------
-const rt = new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: 4 });
+const rt = new THREE.WebGLRenderTarget(innerWidth * PR, innerHeight * PR, { type: THREE.HalfFloatType, samples: QUALITY === 'phone' || QUALITY === 'low' ? 0 : 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.setPixelRatio(PR);
 composer.addPass(new RenderPass(scene, camera));
@@ -213,7 +215,7 @@ let shake = 0, hitFlash = 0, boostFlash = 0, padFovKick = 0;
 
 async function build() {
   await loaderStage(0.1, 'Loading fonts');
-  try { await Promise.race([Promise.all([document.fonts.load('80px "Dela Gothic One"', '大阪'), document.fonts.load('900 80px "Orbitron"', 'A')]), new Promise(r => setTimeout(r, 4000))]); } catch (e) { }
+  try { await Promise.race([Promise.all([document.fonts.load('80px "Dela Gothic One"', '大阪'), document.fonts.load('900 80px "Orbitron"', 'A')]), new Promise(r => setTimeout(r, 800))]); } catch (e) { }
   await loaderStage(0.12, 'Loading vehicle models');
   await preloadRaceVehicles(CAR_TYPES, (loaded, total) => loaderStage(0.12 + loaded / total * 0.08, 'Loading vehicle models'));
   await loaderStage(0.22, 'Laying the track');
