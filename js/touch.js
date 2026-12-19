@@ -13,10 +13,12 @@ export function touchControlsEnabled(search = location.search) {
   return mobileUA || coarse || hasTouch;
 }
 
-const WHEEL_DEADZONE = 0.06;
-const WHEEL_GAMMA = 1.9;
-const WHEEL_MAX_STEER = 0.92;
-const WHEEL_MAX_DEG = 115;
+const WHEEL_DEADZONE = 0.1;
+const WHEEL_GAMMA = 1.35;
+const WHEEL_MAX_STEER = 0.85;
+const WHEEL_MAX_DEG = 105;
+const STEER_RATE_IN = 7.5;
+const STEER_RATE_OUT = 13;
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -45,8 +47,8 @@ const WHEEL_SVG = `
 
 const WHEEL_ARC_SVG = `
 <svg class="wheel-arc-svg" viewBox="0 0 140 40" fill="none" aria-hidden="true">
-  <path d="M24 30 A56 56 0 0 1 116 30" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 6"/>
-  <line x1="70" y1="6" x2="70" y2="13" stroke="rgba(126,243,255,0.75)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M24 30 A56 56 0 0 1 116 30" stroke="rgba(255,255,255,0.24)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 6"/>
+  <line x1="70" y1="6" x2="70" y2="13" stroke="rgba(126,243,255,0.78)" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
 const GAS_PEDAL_SVG = `
@@ -87,11 +89,13 @@ export function createTouchControls({ onAction, onInteract } = {}) {
   let mounted = false;
   let autoGas = false;
   let turboPending = false;
-  let steerRaw = 0;
-  let steerValue = 0;
+  let steerTarget = 0;
+  let steerSmooth = 0;
+  let lastVisualDeg = NaN;
+  let lastReadMs = 0;
   let steerPointer = null;
-  let steerAnchorX = 0;
-  let steerTravelPx = 78;
+  let wheelCenterX = 0;
+  let wheelRadiusPx = 62;
   let lastTurboCharges = -1;
   let lastRoadster = false;
 
@@ -114,16 +118,23 @@ export function createTouchControls({ onAction, onInteract } = {}) {
     for (const pointers of held.values()) pointers.delete(pointerId);
     if (steerPointer === pointerId) {
       steerPointer = null;
-      steerRaw = 0;
-      steerValue = 0;
-      updateWheelVisual(false);
+      steerTarget = 0;
+      wheelZone?.classList.remove('active');
     }
   };
 
-  function updateWheelVisual(active) {
-    if (!wheelZone || !wheelRotor) return;
-    wheelZone.classList.toggle('active', active);
-    wheelRotor.style.transform = `rotate(${(steerRaw * WHEEL_MAX_DEG).toFixed(1)}deg)`;
+  function syncWheelRotation(force = false) {
+    if (!wheelRotor) return;
+    const deg = (steerSmooth / WHEEL_MAX_STEER) * WHEEL_MAX_DEG;
+    if (!force && Math.abs(deg - lastVisualDeg) < 0.25) return;
+    lastVisualDeg = deg;
+    wheelRotor.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+  }
+
+  function updateSteerFromClientX(clientX) {
+    const raw = clamp((clientX - wheelCenterX) / wheelRadiusPx, -1, 1);
+    steerTarget = shapeSteer(raw);
+    wheelZone?.setAttribute('aria-valuenow', String(Math.round(steerTarget * 100)));
   }
 
   function updateAutoVisual() {
@@ -206,7 +217,7 @@ export function createTouchControls({ onAction, onInteract } = {}) {
     root.setAttribute('aria-label', 'Touch driving controls');
     root.setAttribute('aria-hidden', String(!visible));
 
-    // Bottom-left: translucent 3-spoke virtual steering wheel
+    // Bottom-left: translucent 3-spoke virtual steering wheel with generous hit area
     wheelZone = document.createElement('div');
     wheelZone.id = 'touch-wheel-zone';
     wheelZone.setAttribute('role', 'slider');
@@ -214,6 +225,9 @@ export function createTouchControls({ onAction, onInteract } = {}) {
     wheelZone.setAttribute('aria-valuemin', '-100');
     wheelZone.setAttribute('aria-valuemax', '100');
     wheelZone.setAttribute('aria-valuenow', '0');
+
+    const wheelMount = document.createElement('div');
+    wheelMount.className = 'wheel-mount';
 
     const arc = document.createElement('div');
     arc.className = 'wheel-arc';
@@ -223,30 +237,27 @@ export function createTouchControls({ onAction, onInteract } = {}) {
     wheelRotor.className = 'wheel-rotor';
     wheelRotor.innerHTML = WHEEL_SVG;
 
-    wheelZone.append(arc, wheelRotor);
+    wheelMount.append(arc, wheelRotor);
+    wheelZone.append(wheelMount);
 
     wheelZone.addEventListener('pointerdown', event => {
       if (!visible) return;
       event.preventDefault();
       event.stopPropagation();
       onInteract?.();
-      const rect = wheelZone.getBoundingClientRect();
+      const rect = wheelRotor.getBoundingClientRect();
+      wheelCenterX = rect.left + rect.width * 0.5;
+      wheelRadiusPx = Math.max(54, rect.width * 0.56);
       steerPointer = event.pointerId;
-      steerAnchorX = event.clientX;
-      steerTravelPx = Math.max(66, rect.width * 0.62);
-      steerRaw = 0;
-      steerValue = 0;
-      updateWheelVisual(true);
+      wheelZone.classList.add('active');
+      updateSteerFromClientX(event.clientX);
       try { wheelZone.setPointerCapture(event.pointerId); } catch (e) {}
     });
 
     wheelZone.addEventListener('pointermove', event => {
       if (event.pointerId !== steerPointer) return;
       event.preventDefault();
-      steerRaw = clamp((event.clientX - steerAnchorX) / steerTravelPx, -1, 1);
-      steerValue = shapeSteer(steerRaw);
-      wheelZone.setAttribute('aria-valuenow', String(Math.round(steerValue * 100)));
-      updateWheelVisual(true);
+      updateSteerFromClientX(event.clientX);
     });
 
     const releaseWheel = event => {
@@ -309,10 +320,12 @@ export function createTouchControls({ onAction, onInteract } = {}) {
       if (!visible) {
         held.clear();
         steerPointer = null;
-        steerRaw = 0;
-        steerValue = 0;
+        steerTarget = 0;
+        steerSmooth = 0;
+        lastReadMs = 0;
         turboPending = false;
-        updateWheelVisual(false);
+        wheelZone?.classList.remove('active');
+        syncWheelRotation(true);
         root.querySelectorAll('.pressed').forEach(button => button.classList.remove('pressed'));
       }
     },
@@ -333,13 +346,25 @@ export function createTouchControls({ onAction, onInteract } = {}) {
       if (!mounted || !visible) {
         return { throttle: 0, brake: 0, steer: 0, steering: false, analog: true, drift: false, turbo: false };
       }
+      const now = performance.now();
+      const dt = lastReadMs ? clamp((now - lastReadMs) / 1000, 0.001, 0.05) : 1 / 60;
+      lastReadMs = now;
+
+      const returning = steerTarget === 0
+        || Math.sign(steerTarget) !== Math.sign(steerSmooth)
+        || Math.abs(steerTarget) < Math.abs(steerSmooth);
+      const rate = returning ? STEER_RATE_OUT : STEER_RATE_IN;
+      steerSmooth += (steerTarget - steerSmooth) * (1 - Math.exp(-rate * dt));
+      if (Math.abs(steerSmooth) < 0.004 && steerTarget === 0) steerSmooth = 0;
+      syncWheelRotation();
+
       const braking = !!held.get('brake')?.size;
       const gassing = !!held.get('gas')?.size || (autoGas && !braking);
       const state = {
         throttle: gassing ? 1 : 0,
         brake: braking ? 1 : 0,
-        steer: steerValue,
-        steering: steerPointer !== null,
+        steer: steerSmooth,
+        steering: steerPointer !== null || steerSmooth !== 0,
         analog: true,
         drift: !!held.get('drift')?.size,
         turbo: turboPending,
