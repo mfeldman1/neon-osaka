@@ -570,7 +570,7 @@ function readInput() {
     if (g.drift) inp.drift = true;
     if (g.lb && player?.def.id !== 'roadster') inp.drift = true;
   }
-  if (t.steering) { inp.steer = t.steer; inp.analog = false; }
+  if (t.steering) { inp.steer = t.steer; inp.analog = t.analog !== false; }
   if (t.throttle) inp.throttle = t.throttle;
   if (t.brake) inp.brake = t.brake;
   if (t.drift && player?.def.id !== 'roadster') inp.drift = true;
